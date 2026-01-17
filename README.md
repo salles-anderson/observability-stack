@@ -138,6 +138,44 @@ http://<ec2-ip>:3100/loki/api/v1/push
 - Enable SSL/TLS for all services
 - Use AWS Secrets Manager for sensitive data
 
+## Using Reusable Terraform Modules
+
+For production environments, consider using the reusable Terraform modules library:
+
+**[modules-aws-tf](https://github.com/salles-anderson/modules-aws-tf)** - 47+ production-ready AWS modules
+
+### Example with VPC and EC2 Modules
+
+```hcl
+module "vpc" {
+  source = "git::https://github.com/salles-anderson/modules-aws-tf.git//modules/networking/vpc?ref=main"
+
+  project_name       = "observability"
+  vpc_cidr           = "10.0.0.0/16"
+  azs                = ["us-east-1a"]
+  public_subnets     = ["10.0.1.0/24"]
+  enable_nat_gateway = false
+}
+
+module "ec2" {
+  source = "git::https://github.com/salles-anderson/modules-aws-tf.git//modules/compute/ec2-instance?ref=main"
+
+  name          = "observability-server"
+  instance_type = "t3.medium"
+  subnet_id     = module.vpc.public_subnet_ids[0]
+  vpc_id        = module.vpc.vpc_id
+}
+
+module "cloudwatch_logs" {
+  source = "git::https://github.com/salles-anderson/modules-aws-tf.git//modules/observability/cloudwatch-log-groups?ref=main"
+
+  log_groups = [
+    { name = "/observability/prometheus", retention_in_days = 30 },
+    { name = "/observability/grafana", retention_in_days = 30 }
+  ]
+}
+```
+
 ## Author
 
 **Anderson Sales** - DevOps Cloud Engineer
